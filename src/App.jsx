@@ -11,8 +11,32 @@ import { hasVisitedBefore, setHasVisited } from './lib/coachMarks'
 
 const FEEDBACK_SETTINGS_KEY = 'markdown_annotator_feedback_settings_v1'
 const DEFAULT_FEEDBACK_SETTINGS = {
-  header: '## Feedback\n\nGenerated with Specmark',
+  header: '## Feedback',
   includeLineNumbers: false,
+}
+const THEME_KEY = 'specmark_theme'
+
+// Strip the legacy "Generated with Specmark" promo line from a stored header so
+// existing users' copied feedback is clean too (not just new defaults).
+function stripSpecmarkLine(header) {
+  if (typeof header !== 'string') return header
+  return header
+    .split('\n')
+    .filter((line) => line.trim() !== 'Generated with Specmark')
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
+function getInitialTheme() {
+  if (typeof window === 'undefined') return 'light'
+  try {
+    const stored = localStorage.getItem(THEME_KEY)
+    if (stored === 'dark' || stored === 'light') return stored
+  } catch {
+    /* ignore */
+  }
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
 // Generate a simple hash for the markdown content
@@ -40,8 +64,10 @@ function readFeedbackSettings() {
     const stored = localStorage.getItem(FEEDBACK_SETTINGS_KEY)
     if (!stored) return DEFAULT_FEEDBACK_SETTINGS
     const parsed = JSON.parse(stored)
+    const rawHeader =
+      typeof parsed?.header === 'string' ? parsed.header : DEFAULT_FEEDBACK_SETTINGS.header
     return {
-      header: typeof parsed?.header === 'string' ? parsed.header : DEFAULT_FEEDBACK_SETTINGS.header,
+      header: stripSpecmarkLine(rawHeader),
       includeLineNumbers: Boolean(parsed?.includeLineNumbers),
     }
   } catch (err) {
@@ -127,9 +153,35 @@ function App() {
   const [currentView, setCurrentView] = useState(initialState.view) // 'input' or 'annotate'
   const [exportSettings, setExportSettings] = useState(() => readFeedbackSettings())
   const [copyPulse, setCopyPulse] = useState(0)
+  const [theme, setTheme] = useState(getInitialTheme)
   const sessionRestoredRef = useRef(initialState.fromSession)
   const annotationViewRef = useRef(null)
   const topbarRef = useRef(null)
+
+  // Apply + persist the theme by toggling `.dark` on <html> (the FOUC-guard
+  // script in index.html sets the same class before React mounts).
+  useEffect(() => {
+    const root = document.documentElement
+    root.classList.toggle('dark', theme === 'dark')
+    try {
+      localStorage.setItem(THEME_KEY, theme)
+    } catch {
+      /* ignore */
+    }
+  }, [theme])
+
+  // Enable the theme cross-fade transition only AFTER the first paint, so the
+  // initial render (incl. the FOUC-guard's pre-set `.dark`) never flashes/animates.
+  useEffect(() => {
+    const root = document.documentElement
+    const frame = requestAnimationFrame(() => root.classList.add('theme-ready'))
+    return () => cancelAnimationFrame(frame)
+  }, [])
+
+  const toggleTheme = useCallback(
+    () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark')),
+    [],
+  )
 
   const navigateToView = useCallback((view, { replace = false } = {}) => {
     updateUrlParams({ view }, { replace })
@@ -269,12 +321,34 @@ function App() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      <div ref={topbarRef} className="fixed top-0 left-0 right-0 z-50 bg-background">
+      <div ref={topbarRef} className="fixed top-0 left-0 right-0 z-50 bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/75">
         {/* Shared Header */}
         <header className="border-b border-border px-3 sm:px-6 py-3 sm:py-4">
           <div className="flex items-center justify-between gap-4">
             {/* Logo */}
-            <h1 className="text-xl font-medium text-black">Specmark</h1>
+            <h1 className="text-xl font-semibold tracking-tight text-foreground select-none">
+              Spec<span className="text-brown-200">mark</span>
+            </h1>
+
+            {/* Theme toggle */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+              className="theme-toggle inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border text-foreground transition-[background-color,box-shadow] duration-200 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            >
+              {theme === 'dark' ? (
+                <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                </svg>
+              ) : (
+                <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                </svg>
+              )}
+            </button>
           </div>
         </header>
 

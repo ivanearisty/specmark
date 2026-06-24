@@ -105,7 +105,7 @@ export default function AnnotationList({
         {annotations.map((annotation) => (
           <div
             key={annotation.id}
-            className="bg-muted/40 rounded-lg border border-border p-3 group hover:bg-muted/60 transition-colors cursor-pointer"
+            className="bg-muted/40 rounded-xl border border-border p-3 group hover:bg-muted/60 hover:border-brown-100 transition-colors cursor-pointer"
             role="button"
             tabIndex={0}
             onClick={(event) => {
@@ -124,7 +124,7 @@ export default function AnnotationList({
           >
             <div className="flex justify-between items-start gap-2">
               <div className="flex-1 min-w-0">
-                <p className="text-xs text-amber-900 bg-amber-100/60 rounded px-2 py-1 mb-2 line-clamp-2">
+                <p className="annotation-quote-pill text-xs rounded px-2 py-1 mb-2 line-clamp-2">
                   "{annotation.selectedText}"
                 </p>
                 <p className="text-sm text-foreground">{annotation.comment}</p>

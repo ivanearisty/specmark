@@ -543,7 +543,7 @@ const AnnotationView = forwardRef(function AnnotationView(
           onClick={() => setShowAnnotations(!showAnnotations)}
           variant={showAnnotations ? "secondary" : "default"}
           size="icon"
-          className="rounded-full shadow-lg h-12 w-12"
+          className="rounded-full shadow-lg h-12 w-12 transition-transform duration-150 hover:scale-105 active:scale-95"
         >
           <svg
             className="w-5 h-5"
@@ -577,7 +577,7 @@ const AnnotationView = forwardRef(function AnnotationView(
         >
           {/* Sample content banner */}
           {isSampleContent && !sampleBannerDismissed && (
-            <div className="mb-4 flex items-center justify-between gap-3 bg-blue-50 border border-blue-200 text-blue-900 text-sm px-4 py-3 rounded-lg">
+            <div className="animate-banner-in mb-4 flex items-center justify-between gap-3 bg-blue-50 border border-blue-200 text-blue-900 text-sm px-4 py-3 rounded-lg shadow-sm">
               <span>
                 This is a sample document with example feedback. Paste your own
                 markdown in Edit mode.
@@ -612,7 +612,7 @@ const AnnotationView = forwardRef(function AnnotationView(
           <div
             ref={contentRef}
             tabIndex={-1}
-            className="annotation-content bg-card text-card-foreground rounded-xl shadow-sm border border-border p-8 md:p-12 sm-markdown max-w-none"
+            className="annotation-content animate-view-fade-in bg-card text-card-foreground rounded-2xl shadow-[0_1px_2px_rgba(89,74,70,0.04),0_8px_24px_-12px_rgba(89,74,70,0.12)] border border-border p-8 md:p-12 sm-markdown max-w-none"
             onContextMenu={(e) => e.preventDefault()}
           >
             <Markdown content={content} />
@@ -632,7 +632,7 @@ const AnnotationView = forwardRef(function AnnotationView(
       {showAnnotations && annotations.length > 0 && (
         <div className="sm:hidden fixed inset-0 z-50">
           <div
-            className="absolute inset-0 bg-black/40"
+            className="animate-backdrop-fade-in absolute inset-0 bg-black/40"
             onClick={() => {
               setShowAnnotations(false);
               resetSheet();
@@ -640,7 +640,7 @@ const AnnotationView = forwardRef(function AnnotationView(
             aria-hidden="true"
           />
           <div
-            className="absolute bottom-0 left-0 right-0 h-[70vh] px-3 pb-3"
+            className="animate-sheet-slide-up absolute bottom-0 left-0 right-0 h-[70vh] px-3 pb-3"
             style={{
               transform: `translateY(${sheetOffset}px)`,
               transition: isSheetDragging ? "none" : "transform 200ms ease",
@@ -655,7 +655,7 @@ const AnnotationView = forwardRef(function AnnotationView(
               onTouchMove={handleSheetTouchMove}
               style={{ touchAction: "none" }}
             >
-              <div className="w-12 h-2 rounded-full bg-gray-300" />
+              <div className="w-12 h-1.5 rounded-full bg-border" />
             </div>
             <AnnotationList
               annotations={annotations}
@@ -691,8 +691,9 @@ const AnnotationView = forwardRef(function AnnotationView(
               ? "calc(env(safe-area-inset-bottom, 0px) + 72px)"
               : "auto",
             transform: isMobile ? "translateX(-50%)" : "none",
+            "--tooltip-tx": isMobile ? "translateX(-50%)" : "none",
           }}
-          className="z-50 w-10 h-10 bg-card text-foreground border border-border rounded-xl shadow-lg flex items-center justify-center transition-colors hover:bg-muted touch-manipulation select-none"
+          className="annotation-tooltip-btn animate-tooltip-pop-in z-50 w-10 h-10 bg-card text-foreground border border-border rounded-xl shadow-lg flex items-center justify-center transition-[background-color,box-shadow] duration-150 hover:bg-muted hover:shadow-xl touch-manipulation select-none"
           aria-label="Add comment"
         >
           <svg
@@ -760,7 +761,7 @@ const AnnotationView = forwardRef(function AnnotationView(
 
       {/* Overlap toast */}
       {overlapToast && (
-        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-destructive text-destructive-foreground px-4 py-2 rounded-lg shadow-lg text-sm">
+        <div className="animate-toast-in fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-destructive text-destructive-foreground px-4 py-2 rounded-lg shadow-lg text-sm font-medium">
           Highlights can't overlap
         </div>
       )}
