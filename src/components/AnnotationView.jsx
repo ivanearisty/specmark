@@ -101,6 +101,7 @@ const AnnotationView = forwardRef(function AnnotationView(
   const openingDialogRef = useRef(false);
   const isPointerSelectingRef = useRef(false);
   const selectionLockedRef = useRef(false);
+  const showTooltipRef = useRef(false);
   const sheetStartYRef = useRef(0);
   const sheetOffsetRef = useRef(0);
   const sheetDraggingRef = useRef(false);
@@ -222,6 +223,30 @@ const AnnotationView = forwardRef(function AnnotationView(
     });
     highlightRefs.current = [];
   }, []);
+
+  // Fully cancel an in-progress (not-yet-saved) selection: remove the active
+  // mark, hide the tooltip, drop the stored range, and (optionally) clear the
+  // native selection. Used by click-outside and Escape.
+  const clearActiveSelection = useCallback(
+    (options) => {
+      const clearNative = options?.clearNative !== false;
+      clearHighlight();
+      selectionRangeRef.current = null;
+      selectionOffsetsRef.current = null;
+      selectionLockedRef.current = false;
+      setShowTooltip(false);
+      setSelectedText("");
+      setSelectionPosition(null);
+      if (clearNative) {
+        try {
+          window.getSelection()?.removeAllRanges();
+        } catch {
+          // ignore
+        }
+      }
+    },
+    [clearHighlight],
+  );
 
   const handleTooltipClick = useCallback(
     (event) => {
@@ -412,6 +437,47 @@ const AnnotationView = forwardRef(function AnnotationView(
     };
   }, [showCommentDialog, applySelection]);
 
+  // Mirror tooltip visibility into a ref so the document-level listeners below
+  // read the current value without re-binding on every selection change.
+  useEffect(() => {
+    showTooltipRef.current = showTooltip;
+  }, [showTooltip]);
+
+  // Escape cancels an in-progress selection (the comment dialog handles its own
+  // Escape via Radix, so we skip when the dialog is open).
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key !== "Escape") return;
+      if (showCommentDialog) return;
+      if (!showTooltipRef.current && highlightRefs.current.length === 0) return;
+      clearActiveSelection();
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [showCommentDialog, clearActiveSelection]);
+
+  // Clicking outside the active highlight cancels the in-progress selection.
+  // We keep it when the click lands on the highlight itself or the add-comment
+  // button, and we leave Shift-clicks alone so the browser can extend the
+  // current selection. Capture phase so we run before other handlers.
+  useEffect(() => {
+    const handleDocPointerDown = (event) => {
+      if (showCommentDialog || openingDialogRef.current) return;
+      if (!showTooltipRef.current) return;
+      if (event.shiftKey) return;
+      const target = event.target;
+      if (target?.closest?.(".annotation-mark-active")) return;
+      if (target?.closest?.(".annotation-tooltip-btn")) return;
+      // When the click starts a fresh selection inside the content, don't wipe
+      // the native selection (the drag will set its own); otherwise clear it.
+      const insideContent = Boolean(target?.closest?.(".annotation-content"));
+      clearActiveSelection({ clearNative: !insideContent });
+    };
+    document.addEventListener("pointerdown", handleDocPointerDown, true);
+    return () =>
+      document.removeEventListener("pointerdown", handleDocPointerDown, true);
+  }, [showCommentDialog, clearActiveSelection]);
+
   const handleAddComment = (comment) => {
     if (selectedText && comment.trim()) {
       if (editingAnnotationId) {
@@ -573,7 +639,7 @@ const AnnotationView = forwardRef(function AnnotationView(
       <div className="flex-1 overflow-auto">
         <div
           ref={contentWrapperRef}
-          className="relative max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8"
+          className="relative max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8"
         >
           {/* Sample content banner */}
           {isSampleContent && !sampleBannerDismissed && (
@@ -612,7 +678,7 @@ const AnnotationView = forwardRef(function AnnotationView(
           <div
             ref={contentRef}
             tabIndex={-1}
-            className="annotation-content animate-view-fade-in bg-card text-card-foreground rounded-2xl shadow-[0_1px_2px_rgba(89,74,70,0.04),0_8px_24px_-12px_rgba(89,74,70,0.12)] border border-border p-8 md:p-12 sm-markdown max-w-none"
+            className="annotation-content animate-view-fade-in bg-card text-card-foreground rounded-2xl shadow-[0_1px_2px_rgba(89,74,70,0.04),0_8px_24px_-12px_rgba(89,74,70,0.12)] border border-border p-8 md:p-12 sm-markdown"
             onContextMenu={(e) => e.preventDefault()}
           >
             <Markdown content={content} />

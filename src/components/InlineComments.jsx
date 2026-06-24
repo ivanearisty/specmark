@@ -98,6 +98,19 @@ export default function InlineComments({
     return () => window.removeEventListener('resize', handleResize)
   }, [updatePositions, hidden])
 
+  // Recompute positions when the rendered content box is resized (the user can
+  // drag the content card's width handle) — a window resize event isn't fired
+  // for that, so observe the element directly.
+  useEffect(() => {
+    if (hidden) return
+    if (typeof ResizeObserver === 'undefined') return
+    const el = contentRef.current
+    if (!el) return
+    const observer = new ResizeObserver(() => updatePositions())
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [updatePositions, hidden, contentRef])
+
   if (hidden || positions.length === 0) return null
 
   return (
