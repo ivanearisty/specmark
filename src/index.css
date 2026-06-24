@@ -422,6 +422,11 @@ body,
    inner sheen, subtle rounded corners, and a low ring on hover/focus. Gets a
    quick appear animation when first painted into the document.
    =========================================================================== */
+/* A selection becomes one <sm-highlight>/<mark> per text-node fragment. To make
+   those fragments read as a SINGLE continuous band (no breaks between words or
+   across bold/code/italic spans), horizontal padding is cancelled by an equal
+   negative margin so neighbouring fragments overlap, and there is NO per-fragment
+   ring (which would box every word). box-decoration-break keeps line wraps clean. */
 sm-highlight {
   display: inline;
   background-image: linear-gradient(
@@ -430,14 +435,12 @@ sm-highlight {
     var(--highlight-saved-to)
   );
   color: inherit;
-  border-radius: 0.3em;
-  padding: 0.08em 0.12em;
-  margin: 0 -0.02em;
+  border-radius: 0.25em;
+  padding: 0.1em 0.15em;
+  margin: 0 -0.15em;
   cursor: pointer;
-  box-shadow: inset 0 0 0 1px var(--highlight-saved-ring);
   transition:
-    background-color 160ms ease,
-    box-shadow 200ms ease,
+    background-image 160ms ease,
     filter 160ms ease;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
@@ -450,17 +453,15 @@ sm-highlight:hover {
     var(--highlight-saved-hover-from),
     var(--highlight-saved-hover-to)
   );
-  box-shadow: inset 0 0 0 1px var(--highlight-saved-ring);
   filter: saturate(1.05);
 }
 
 sm-highlight:focus,
 sm-highlight:focus-visible {
-  outline: none;
-  box-shadow:
-    inset 0 0 0 1px var(--highlight-saved-ring),
-    0 0 0 2px var(--background),
-    0 0 0 4px var(--ring);
+  /* outline (not box-shadow) so it never clips at fragment seams and doesn't
+     collide with the has-comment underline shadow */
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
 }
 
 @keyframes sm-highlight-in {
@@ -474,59 +475,36 @@ sm-highlight:focus-visible {
   }
 }
 
-/* Comment indicator — a small dot riding the trailing edge of the highlight.
-   `content: ""` adds NO selectable text characters to the content's textContent;
-   it's a purely decorative inline-block marker. */
+/* Has-comment: a continuous underline accent. Drawn as an inset bottom shadow,
+   which stays unbroken across the overlapping fragments — no per-fragment dots. */
 sm-highlight.sm-highlight--has-comment {
-  box-shadow:
-    inset 0 0 0 1px var(--highlight-saved-ring),
-    inset 0 -0.12em 0 0 var(--highlight-border);
+  box-shadow: inset 0 -0.14em 0 0 var(--highlight-border);
 }
 
-sm-highlight.sm-highlight--has-comment::after {
-  content: "";
-  display: inline-block;
-  width: 0.42em;
-  height: 0.42em;
-  margin-left: 0.18em;
-  vertical-align: 0.12em;
-  border-radius: 50%;
-  background-color: var(--highlight-saved-dot);
-  box-shadow: 0 0 0 2px var(--background);
-  transition: transform 160ms ease;
-}
-
-sm-highlight.sm-highlight--has-comment:hover::after,
-sm-highlight.sm-highlight--has-comment:focus::after {
-  transform: scale(1.25);
-}
-
-/* In-progress selection mark — cool blue, with a gentle pulsing ring so the
-   user can see exactly what they're about to comment on. */
+/* In-progress selection mark — cool blue band with a gentle brightness pulse.
+   Same overlap trick + no per-fragment ring so multi-node selections stay one
+   continuous band. */
 .annotation-mark-active {
   background-image: linear-gradient(
     180deg,
     var(--highlight-active-from),
     var(--highlight-active-to)
   );
-  border-radius: 0.3em;
-  box-shadow: inset 0 0 0 1px var(--highlight-active-ring);
+  border-radius: 0.25em;
+  padding: 0.1em 0.15em;
+  margin: 0 -0.15em;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
-  padding: 0.08em 0.12em;
-  margin: 0 -0.02em;
   animation: annotation-active-pulse 1600ms ease-in-out infinite;
 }
 
 @keyframes annotation-active-pulse {
   0%,
   100% {
-    box-shadow: inset 0 0 0 1px var(--highlight-active-ring);
+    filter: brightness(1);
   }
   50% {
-    box-shadow:
-      inset 0 0 0 1px var(--highlight-active-ring),
-      0 0 0 3px var(--highlight-active-ring);
+    filter: brightness(1.06) saturate(1.08);
   }
 }
 
