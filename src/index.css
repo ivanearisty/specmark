@@ -993,3 +993,31 @@ sm-highlight.sm-highlight--has-comment:focus::after {
 .animate-inline-comment-in {
   animation: inline-comment-in 240ms ease-out;
 }
+
+/* ===========================================================================
+   Cursor affordances — show a pointer on anything actually clickable.
+   =========================================================================== */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+summary,
+label[for],
+a[href] {
+  cursor: pointer;
+}
+
+/* ===========================================================================
+   Resizable rendered area — drag the bottom-right corner to set the reading
+   width (desktop only). Starts at a comfortable column, centered, and can be
+   narrowed or widened within its container. The InlineComments ResizeObserver
+   keeps margin notes aligned as it changes.
+   =========================================================================== */
+@media (min-width: 768px) {
+  .annotation-content {
+    width: min(100%, 56rem);
+    margin-inline: auto;
+    resize: horizontal;
+    overflow: auto;
+    min-width: 22rem;
+    max-width: 100%;
+  }
+}
