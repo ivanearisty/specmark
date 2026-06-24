@@ -223,125 +223,262 @@ sm-highlight.sm-highlight--has-comment {
   padding: 0.1em 0;
 }
 
-/* Markdown typography - Fira Mono design */
-.prose {
-  font-family: var(--font-mono);
+/* ===========================================================================
+   Markdown rendering (.sm-markdown)
+   Self-contained — does NOT depend on @tailwindcss/typography. Body text uses a
+   proportional system font for readability; only code stays monospace.
+   =========================================================================== */
+.sm-markdown {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
   color: var(--foreground);
+  font-size: 1rem;
+  line-height: 1.7;
+  word-wrap: break-word;
 }
 
-.prose h1 {
-  font-size: 1.75rem;
+.sm-markdown > :first-child {
+  margin-top: 0;
+}
+.sm-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+/* Headings — clear hierarchy, h1/h2 get an underline rule */
+.sm-markdown h1,
+.sm-markdown h2,
+.sm-markdown h3,
+.sm-markdown h4,
+.sm-markdown h5,
+.sm-markdown h6 {
+  color: var(--brown-500);
+  font-weight: 700;
+  line-height: 1.25;
+  margin-top: 1.75em;
+  margin-bottom: 0.6em;
+}
+.sm-markdown h1 {
+  font-size: 2rem;
+  letter-spacing: -0.01em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--border);
+}
+.sm-markdown h2 {
+  font-size: 1.5rem;
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid var(--border);
+}
+.sm-markdown h3 {
+  font-size: 1.25rem;
+}
+.sm-markdown h4 {
+  font-size: 1.05rem;
+}
+.sm-markdown h5 {
+  font-size: 0.95rem;
+}
+.sm-markdown h6 {
+  font-size: 0.9rem;
+  color: var(--muted-foreground);
+}
+
+/* Paragraphs */
+.sm-markdown p {
+  margin: 0 0 1rem;
+}
+
+/* Inline emphasis */
+.sm-markdown strong {
   font-weight: 700;
   color: var(--brown-500);
-  margin-top: 0;
-  margin-bottom: 1rem;
-  line-height: 1.3;
+}
+.sm-markdown em {
+  font-style: italic;
+}
+.sm-markdown del,
+.sm-markdown s {
+  text-decoration: line-through;
+  color: var(--muted-foreground);
+}
+.sm-markdown u,
+.sm-markdown ins {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: var(--brown-200);
+}
+.sm-markdown sub {
+  font-size: 0.75em;
+  vertical-align: sub;
+  line-height: 0;
+}
+.sm-markdown sup {
+  font-size: 0.75em;
+  vertical-align: super;
+  line-height: 0;
 }
 
-.prose h2 {
-  font-size: 1.375rem;
-  font-weight: 600;
-  color: var(--brown-500);
-  margin-top: 1.75rem;
-  margin-bottom: 0.75rem;
-  line-height: 1.3;
+/* Content highlight (==text== or literal <mark>). Yellow — deliberately
+   distinct from the amber/blue ANNOTATION highlights so the two never blur. */
+.sm-markdown mark {
+  background-color: #fde68a;
+  color: inherit;
+  padding: 0.05em 0.22em;
+  border-radius: 0.25em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
-.prose h3 {
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: var(--brown-400);
-  margin-top: 1.5rem;
-  margin-bottom: 0.5rem;
-  line-height: 1.4;
-}
-
-.prose p {
-  margin-bottom: 1rem;
-  line-height: 1.7;
-}
-
-.prose ul,
-.prose ol {
-  margin-bottom: 1rem;
-  padding-left: 1.25rem;
-}
-
-.prose li {
-  margin-bottom: 0.375rem;
-  line-height: 1.6;
-}
-
-.prose code {
-  font-family: var(--font-mono);
-  font-size: 0.875em;
-  background-color: var(--brown-50);
-  padding: 0.125rem 0.375rem;
-  border-radius: 0.25rem;
-  color: var(--brown-400);
-}
-
-.prose pre {
-  font-family: var(--font-mono);
-  font-size: 0.875rem;
-  background-color: var(--brown-50);
-  padding: 1rem;
-  border-radius: 0.5rem;
-  overflow-x: auto;
-  margin-bottom: 1rem;
-}
-
-.prose pre code {
-  background: none;
-  padding: 0;
-  color: var(--foreground);
-}
-
-.prose strong {
-  font-weight: 600;
-  color: var(--brown-500);
-}
-
-.prose a {
+/* Links */
+.sm-markdown a {
   color: var(--blue-300);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-
-.prose a:hover {
+.sm-markdown a:hover {
   color: var(--blue-400);
 }
 
-.prose blockquote {
-  border-left: 3px solid var(--border);
-  padding-left: 1rem;
-  color: var(--muted-foreground);
-  font-style: italic;
-  margin: 1rem 0;
+/* Lists */
+.sm-markdown ul,
+.sm-markdown ol {
+  margin: 0 0 1rem;
+  padding-left: 1.6em;
+}
+.sm-markdown ul {
+  list-style: disc;
+}
+.sm-markdown ol {
+  list-style: decimal;
+}
+.sm-markdown ul ul {
+  list-style: circle;
+}
+.sm-markdown ul ul ul {
+  list-style: square;
+}
+.sm-markdown li {
+  margin: 0.25em 0;
+}
+.sm-markdown li > ul,
+.sm-markdown li > ol {
+  margin: 0.25em 0 0.5em;
+}
+.sm-markdown li::marker {
+  color: var(--brown-200);
 }
 
-.prose table {
+/* Task lists (GFM) */
+.sm-markdown li:has(> input[type="checkbox"]) {
+  list-style: none;
+  margin-left: -1.4em;
+}
+.sm-markdown input[type="checkbox"] {
+  margin-right: 0.5em;
+  transform: translateY(1px);
+  accent-color: var(--blue-300);
+}
+
+/* Inline code */
+.sm-markdown code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background-color: var(--brown-50);
+  color: var(--brown-400);
+  padding: 0.15em 0.35em;
+  border-radius: 0.3em;
+  border: 1px solid color-mix(in srgb, var(--border) 40%, transparent);
+}
+
+/* Fenced code blocks (rehype-highlight adds token spans; theme colors them) */
+.sm-markdown pre {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  line-height: 1.6;
+  background-color: #faf7f5;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  padding: 1rem 1.1rem;
+  margin: 0 0 1rem;
+  overflow-x: auto;
+}
+.sm-markdown pre code {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: inherit;
+  white-space: pre;
+}
+
+/* Blockquotes */
+.sm-markdown blockquote {
+  margin: 0 0 1rem;
+  padding: 0.4em 1em;
+  border-left: 3px solid var(--highlight-border);
+  background: color-mix(in srgb, var(--highlight-saved) 60%, transparent);
+  color: var(--brown-400);
+}
+.sm-markdown blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+/* Tables */
+.sm-markdown .markdown-table {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 0 0 1rem;
+}
+.sm-markdown table {
   width: 100%;
   border-collapse: collapse;
-  margin-bottom: 1rem;
+  font-size: 0.95em;
 }
-
-.prose th,
-.prose td {
+.sm-markdown th,
+.sm-markdown td {
   border: 1px solid var(--border);
-  padding: 0.5rem 0.75rem;
+  padding: 0.5em 0.75em;
   text-align: left;
 }
-
-.prose th {
+.sm-markdown thead th {
   background-color: var(--brown-50);
   font-weight: 600;
+  color: var(--brown-500);
+}
+.sm-markdown tbody tr:nth-child(even) {
+  background-color: color-mix(in srgb, var(--brown-50) 50%, transparent);
 }
 
-.prose hr {
+/* Horizontal rule */
+.sm-markdown hr {
   border: none;
   border-top: 1px solid var(--border);
-  margin: 1.5rem 0;
+  margin: 1.75rem 0;
+}
+
+/* Images */
+.sm-markdown img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.4rem;
+}
+
+/* Keyboard keys */
+.sm-markdown kbd {
+  font-family: var(--font-mono);
+  font-size: 0.8em;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 0.3em;
+  padding: 0.1em 0.4em;
+}
+
+/* Footnotes (GFM) */
+.sm-markdown .footnotes {
+  font-size: 0.85em;
+  color: var(--muted-foreground);
+  border-top: 1px solid var(--border);
+  margin-top: 2rem;
+  padding-top: 0.5rem;
 }
 
 /* Coach mark animation */

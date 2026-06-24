@@ -3,12 +3,10 @@ import {
   useRef,
   useCallback,
   useEffect,
-  memo,
   forwardRef,
   useImperativeHandle,
 } from "react";
-import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import Markdown from "./Markdown";
 import CommentDialog from "./CommentDialog";
 import AnnotationList from "./AnnotationList";
 import InlineComments from "./InlineComments";
@@ -54,23 +52,6 @@ if (typeof window !== "undefined" && !customElements.get("sm-highlight")) {
   }
   customElements.define("sm-highlight", SmHighlight);
 }
-
-const MARKDOWN_PLUGINS = [remarkGfm];
-const MARKDOWN_COMPONENTS = {
-  table: ({ ...props }) => (
-    <div className="markdown-table">
-      <table {...props} />
-    </div>
-  ),
-};
-
-const MarkdownContent = memo(function MarkdownContent({ content }) {
-  return (
-    <Markdown remarkPlugins={MARKDOWN_PLUGINS} components={MARKDOWN_COMPONENTS}>
-      {content}
-    </Markdown>
-  );
-});
 
 const AnnotationView = forwardRef(function AnnotationView(
   {
@@ -631,10 +612,10 @@ const AnnotationView = forwardRef(function AnnotationView(
           <div
             ref={contentRef}
             tabIndex={-1}
-            className="annotation-content bg-card text-card-foreground rounded-xl shadow-sm border border-border p-8 md:p-12 prose prose-slate max-w-none"
+            className="annotation-content bg-card text-card-foreground rounded-xl shadow-sm border border-border p-8 md:p-12 sm-markdown max-w-none"
             onContextMenu={(e) => e.preventDefault()}
           >
-            <MarkdownContent content={content} />
+            <Markdown content={content} />
           </div>
           <InlineComments
             annotations={annotations}
