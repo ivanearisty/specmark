@@ -68,8 +68,8 @@
   --highlight-saved: #EED0AB33;
   --highlight-border: #D69D57;
 
-  /* Typography */
-  --font-mono: 'Fira Mono', ui-monospace, monospace;
+  /* Typography — system monospace stack (no external font fetch) */
+  --font-mono: 'Fira Mono', ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
 }
 
 @theme inline {

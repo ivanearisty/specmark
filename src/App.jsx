@@ -1,15 +1,10 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import InputView from './components/InputView'
 import AnnotationView from './components/AnnotationView'
-import ShareCodeForm from './components/ShareCodeForm'
 import ReviewToolbar from './components/ReviewToolbar'
 import { decodeMarkdownFromUrl } from './utils/markdownShare'
 import { readSessionStorage, writeSessionStorage } from './utils/sessionStorage'
 import { normalizeView, updateUrlParams, getViewFromUrl } from './utils/urlState'
-import { fetchSharedContent } from './services/shareApi'
-import { trackEvent } from './utils/analytics'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import SAMPLE_MARKDOWN from './sampleMarkdown'
 import { SAMPLE_ANNOTATIONS } from './sampleAnnotations'
 import { hasVisitedBefore, setHasVisited } from './lib/coachMarks'
@@ -61,8 +56,6 @@ function getInitialState() {
       markdown: SAMPLE_MARKDOWN,
       annotations: [],
       view: 'input',
-      shareCode: null,
-      pendingShareCode: null,
       fromSession: false,
       source: 'default',
     }
@@ -70,19 +63,6 @@ function getInitialState() {
 
   const params = new URLSearchParams(window.location.search)
   const view = normalizeView(params.get('view'))
-  const code = params.get('c')
-
-  if (code) {
-    return {
-      markdown: '',
-      annotations: [],
-      view: 'input',
-      shareCode: null,
-      pendingShareCode: code,
-      fromSession: false,
-      source: 'share',
-    }
-  }
 
   const base64Markdown = params.get('markdown')
   if (base64Markdown) {
@@ -90,8 +70,6 @@ function getInitialState() {
       markdown: decodeMarkdownFromUrl(base64Markdown),
       annotations: [],
       view,
-      shareCode: null,
-      pendingShareCode: null,
       fromSession: false,
       source: 'url',
     }
@@ -103,8 +81,6 @@ function getInitialState() {
       markdown: urlMarkdown,
       annotations: [],
       view,
-      shareCode: null,
-      pendingShareCode: null,
       fromSession: false,
       source: 'url',
     }
@@ -116,8 +92,6 @@ function getInitialState() {
       markdown: session.markdown,
       annotations: Array.isArray(session.annotations) ? session.annotations : [],
       view: normalizeView(session.view),
-      shareCode: session.shareCode || null,
-      pendingShareCode: null,
       fromSession: true,
       source: 'session',
     }
@@ -131,8 +105,6 @@ function getInitialState() {
       markdown: SAMPLE_MARKDOWN,
       annotations: SAMPLE_ANNOTATIONS,
       view: 'annotate',
-      shareCode: null,
-      pendingShareCode: null,
       fromSession: false,
       source: 'sample',
       isFirstVisit: true,
@@ -143,8 +115,6 @@ function getInitialState() {
     markdown: SAMPLE_MARKDOWN,
     annotations: [],
     view,
-    shareCode: null,
-    pendingShareCode: null,
     fromSession: false,
     source: 'default',
   }
@@ -155,15 +125,8 @@ function App() {
   const [markdownContent, setMarkdownContent] = useState(initialState.markdown)
   const [annotations, setAnnotations] = useState(initialState.annotations)
   const [currentView, setCurrentView] = useState(initialState.view) // 'input' or 'annotate'
-  const [shareCode, setShareCode] = useState(initialState.shareCode) // Track if viewing shared content
-  const [loading, setLoading] = useState(initialState.source === 'share')
-  const [shareLoadError, setShareLoadError] = useState(null)
-  const [shareLoadOrigin, setShareLoadOrigin] = useState(null)
-  const [codeInput, setCodeInput] = useState('')
-  const [codeInputError, setCodeInputError] = useState('')
   const [exportSettings, setExportSettings] = useState(() => readFeedbackSettings())
   const [copyPulse, setCopyPulse] = useState(0)
-  const [showShareDialog, setShowShareDialog] = useState(false)
   const sessionRestoredRef = useRef(initialState.fromSession)
   const annotationViewRef = useRef(null)
   const topbarRef = useRef(null)
@@ -173,49 +136,8 @@ function App() {
     setCurrentView(view)
   }, [])
 
-  // Get the storage key - use share code if available, otherwise content hash
-  const getStorageKey = (content, code) => {
-    if (code) {
-      return `annotations_share_${code}`
-    }
-    return `annotations_${hashContent(content)}`
-  }
-
-  // Fetch shared content by code
-  const loadSharedContent = useCallback(async (code, { origin = 'manual' } = {}) => {
-    setLoading(true)
-    setShareLoadError(null)
-    setShareLoadOrigin(origin)
-    try {
-      const result = await fetchSharedContent(code)
-      setMarkdownContent(result.markdown)
-      setShareCode(result.shareCode)
-      setShareLoadError(null)
-      setShareLoadOrigin(null)
-      trackEvent('Share Load')
-      navigateToView('annotate')
-    } catch (err) {
-      const errorInfo = { code: err.code || 'unknown', message: err.message }
-      setShareLoadError(errorInfo)
-      setShareCode(null)
-      if (origin === 'manual') {
-        const url = new URL(window.location.href)
-        url.searchParams.delete('c')
-        window.history.replaceState({}, '', url)
-      }
-    } finally {
-      setLoading(false)
-    }
-  }, [navigateToView])
-
-  useEffect(() => {
-    if (!shareLoadError || shareLoadOrigin !== 'manual') return undefined
-    const timeoutId = window.setTimeout(() => {
-      setShareLoadError(null)
-      setShareLoadOrigin(null)
-    }, 4000)
-    return () => window.clearTimeout(timeoutId)
-  }, [shareLoadError, shareLoadOrigin])
+  // Storage key is derived purely from content (annotations live in localStorage)
+  const getStorageKey = (content) => `annotations_${hashContent(content)}`
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -223,11 +145,6 @@ function App() {
       updateUrlParams({ view: initialState.view }, { replace: true })
     } else if (!params.get('view')) {
       updateUrlParams({ view: 'input' }, { replace: true })
-    }
-
-    const code = params.get('c')
-    if (code) {
-      loadSharedContent(code, { origin: 'link' })
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -242,10 +159,10 @@ function App() {
     return () => window.removeEventListener('popstate', handlePopState)
   }, [])
 
-  // Load annotations from localStorage when markdown content or share code changes
+  // Load annotations from localStorage when markdown content changes
   useEffect(() => {
     if (markdownContent.trim()) {
-      const storageKey = getStorageKey(markdownContent, shareCode)
+      const storageKey = getStorageKey(markdownContent)
       const stored = localStorage.getItem(storageKey)
 
       if (stored) {
@@ -262,15 +179,15 @@ function App() {
         sessionRestoredRef.current = false
       }
     }
-  }, [markdownContent, shareCode])
+  }, [markdownContent])
 
   // Save annotations to localStorage whenever they change
   useEffect(() => {
     if (markdownContent.trim()) {
-      const storageKey = getStorageKey(markdownContent, shareCode)
+      const storageKey = getStorageKey(markdownContent)
       localStorage.setItem(storageKey, JSON.stringify(annotations))
     }
-  }, [annotations, markdownContent, shareCode])
+  }, [annotations, markdownContent])
 
   useEffect(() => {
     if (!markdownContent.trim()) {
@@ -281,12 +198,11 @@ function App() {
         markdown: markdownContent,
         annotations,
         view: currentView,
-        shareCode,
         updatedAt: Date.now()
       })
     }, 300)
     return () => window.clearTimeout(timeoutId)
-  }, [markdownContent, annotations, currentView, shareCode])
+  }, [markdownContent, annotations, currentView])
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -324,7 +240,7 @@ function App() {
         window.removeEventListener('resize', setHeight)
       }
     }
-  }, [loading, shareLoadError])
+  }, [])
 
   const handleAddAnnotation = (annotation) => {
     setAnnotations((prev) => [...prev, { ...annotation, id: createAnnotationId() }])
@@ -345,74 +261,10 @@ function App() {
     if (window.confirm('Are you sure you want to clear all annotations? This cannot be undone.')) {
       setAnnotations([])
       if (markdownContent.trim()) {
-        const storageKey = getStorageKey(markdownContent, shareCode)
+        const storageKey = getStorageKey(markdownContent)
         localStorage.removeItem(storageKey)
       }
     }
-  }
-
-  const handleLoadShareCode = (code) => {
-    loadSharedContent(code, { origin: 'manual' })
-    // Update URL to reflect the share code
-    updateUrlParams({ c: code.toUpperCase() }, { replace: true })
-  }
-
-  // Loading state
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-muted/30 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading shared document...</p>
-        </div>
-      </div>
-    )
-  }
-
-  // Error state (for share code errors)
-  if (shareLoadError && shareLoadOrigin === 'link') {
-    return (
-      <div className="min-h-screen bg-muted/30 flex items-center justify-center">
-        <div className="text-center max-w-md mx-auto p-6">
-          <div className="text-destructive text-5xl mb-4">!</div>
-          <h1 className="text-xl font-semibold text-foreground mb-2">Could not load shared document</h1>
-          <p className="text-muted-foreground mb-6">{shareLoadError.message}</p>
-          <p className="text-sm text-muted-foreground mb-6">Check the 6-character code or start a fresh session.</p>
-          <Button
-            onClick={() => {
-              setShareLoadError(null)
-              setShareLoadOrigin(null)
-              const url = new URL(window.location.href)
-              url.searchParams.delete('c')
-              window.history.replaceState({}, '', url)
-            }}
-          >
-            Start Fresh
-          </Button>
-        </div>
-      </div>
-    )
-  }
-
-  const handleLoadCode = (e) => {
-    e.preventDefault()
-    const code = codeInput.trim().toUpperCase()
-
-    if (!code) {
-      setCodeInputError('Please enter a code')
-      return
-    }
-
-    // Basic validation - 6 alphanumeric characters
-    if (!/^[2-9A-HJKMNP-Z]{6}$/i.test(code)) {
-      setCodeInputError('Invalid code format')
-      return
-    }
-
-    setCodeInputError('')
-    handleLoadShareCode(code)
-    setCodeInput('')
-    setShowShareDialog(false)
   }
 
   return (
@@ -423,35 +275,7 @@ function App() {
           <div className="flex items-center justify-between gap-4">
             {/* Logo */}
             <h1 className="text-xl font-medium text-black">Specmark</h1>
-
-            {/* Right side: Docs, share code input, Load button */}
-            <div className="hidden sm:flex items-center gap-2 sm:gap-3">
-              <Button asChild variant="outline" size="sm">
-                <a href="/docs">Docs</a>
-              </Button>
-
-              <ShareCodeForm
-                value={codeInput}
-                onChange={setCodeInput}
-                onSubmit={handleLoadCode}
-                error={codeInputError}
-                onClearError={() => setCodeInputError('')}
-                variant="desktop"
-              />
-            </div>
-            <div className="flex items-center gap-2 sm:hidden">
-              <Button asChild variant="outline" size="sm">
-                <a href="/docs">Docs</a>
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => setShowShareDialog(true)}>
-                Load
-              </Button>
-            </div>
           </div>
-
-          {codeInputError && (
-            <p className="mt-1 text-xs text-destructive hidden sm:block">{codeInputError}</p>
-          )}
         </header>
 
         <ReviewToolbar
@@ -496,33 +320,6 @@ function App() {
           />
         )}
       </div>
-
-      {/* Error toast */}
-      {shareLoadError?.message && shareLoadOrigin === 'manual' && (
-        <div className="fixed bottom-4 right-4 bg-destructive/10 border border-destructive/40 text-destructive px-4 py-3 rounded-lg shadow-lg">
-          {shareLoadError.message}
-        </div>
-      )}
-
-      <Dialog open={showShareDialog} onOpenChange={setShowShareDialog}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Load shared file</DialogTitle>
-            <DialogDescription>Enter a 6-character share code.</DialogDescription>
-          </DialogHeader>
-          <ShareCodeForm
-            value={codeInput}
-            onChange={setCodeInput}
-            onSubmit={handleLoadCode}
-            error={codeInputError}
-            onClearError={() => setCodeInputError('')}
-            variant="mobile"
-          />
-          {codeInputError && (
-            <p className="mt-2 text-xs text-destructive">{codeInputError}</p>
-          )}
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }

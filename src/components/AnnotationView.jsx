@@ -13,7 +13,6 @@ import CommentDialog from "./CommentDialog";
 import AnnotationList from "./AnnotationList";
 import InlineComments from "./InlineComments";
 import CoachMark from "./CoachMark";
-import { trackEvent } from "../utils/analytics";
 import { getRangeOffsets, normalizeSelectionRange } from "../utils/selection";
 import { generateFeedbackText } from "../utils/feedbackExport";
 import {
@@ -137,7 +136,6 @@ const AnnotationView = forwardRef(function AnnotationView(
       includeLineNumbers: exportSettings.includeLineNumbers,
       sourceText: contentRef.current?.textContent || "",
     });
-    trackEvent("Copy All", { annotations: annotations.length });
 
     try {
       await navigator.clipboard.writeText(feedback);
