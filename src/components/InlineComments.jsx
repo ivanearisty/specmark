@@ -105,7 +105,7 @@ export default function InlineComments({
       {positions.map(({ id, annotation, left, top }) => (
         <div
           key={id}
-          className="pointer-events-auto absolute w-60 xl:w-72 2xl:w-80 overflow-hidden rounded-xl border border-border bg-card/95 shadow-sm px-3 py-2 text-sm text-foreground backdrop-blur-sm"
+          className="animate-inline-comment-in pointer-events-auto absolute w-60 xl:w-72 2xl:w-80 overflow-hidden rounded-xl border border-border bg-card/95 shadow-sm px-3 py-2 text-sm text-foreground backdrop-blur-sm transition-shadow duration-150 hover:shadow-md hover:border-brown-100"
           style={{ left: `${left}px`, top: `${top}px` }}
           role="button"
           tabIndex={0}

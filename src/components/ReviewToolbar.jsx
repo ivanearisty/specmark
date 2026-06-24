@@ -36,12 +36,14 @@ export default function ReviewToolbar({
 
   useEffect(() => {
     if (currentView !== 'annotate') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- syncing panel visibility to an external (URL-driven) view change
       setShowExportSettings(false)
     }
   }, [currentView])
 
   useEffect(() => {
     if (!copyPulse) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot copy-confirmation feedback keyed off an external pulse signal
     setAnimateCopy(false)
     setCopied(true)
     const frame = window.requestAnimationFrame(() => setAnimateCopy(true))
@@ -56,14 +58,14 @@ export default function ReviewToolbar({
   }, [copyPulse])
 
   return (
-    <div className="border-b border-border px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between bg-background shadow-sm">
-      <div className="inline-flex rounded-full border border-border p-0.5 bg-background">
+    <div className="border-b border-border px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between">
+      <div className="inline-flex rounded-full border border-border p-0.5 bg-muted/40">
         <button
           onClick={() => onNavigate('input')}
           className={cn(
-            'px-4 py-1.5 text-sm font-medium rounded-full transition-colors',
+            'px-4 py-1.5 text-sm font-medium rounded-full transition-all duration-200',
             currentView === 'input'
-              ? 'bg-primary text-primary-foreground'
+              ? 'bg-primary text-primary-foreground shadow-[var(--button-shadow)]'
               : 'text-muted-foreground hover:text-foreground'
           )}
         >
@@ -73,9 +75,9 @@ export default function ReviewToolbar({
           onClick={() => canReview && onNavigate('annotate')}
           disabled={!canReview}
           className={cn(
-            'px-4 py-1.5 text-sm font-medium rounded-full transition-colors',
+            'px-4 py-1.5 text-sm font-medium rounded-full transition-all duration-200',
             currentView === 'annotate'
-              ? 'bg-primary text-primary-foreground'
+              ? 'bg-primary text-primary-foreground shadow-[var(--button-shadow)]'
               : 'text-muted-foreground hover:text-foreground disabled:opacity-50 disabled:cursor-not-allowed'
           )}
         >
@@ -110,7 +112,7 @@ export default function ReviewToolbar({
                 <span className="hidden sm:inline">Export settings</span>
               </Button>
               {showExportSettings && (
-                <div className="absolute right-0 mt-2 w-72 rounded-xl border border-border bg-card shadow-lg p-3 z-40">
+                <div className="animate-dialog-pop-in absolute right-0 mt-2 w-72 rounded-xl border border-border bg-card shadow-lg p-3 z-40 origin-top-right">
                   <label className="block text-xs font-medium text-muted-foreground">
                     Header / prefix
                     <Textarea
@@ -153,8 +155,8 @@ export default function ReviewToolbar({
                 onClick={onCopyComments}
                 disabled={annotationsLength === 0}
                 className={cn(
-                  'gap-2 w-32 sm:w-44 justify-center shrink-0',
-                  copied && 'border-emerald-300 bg-emerald-50 text-emerald-900',
+                  'gap-2 w-32 sm:w-44 justify-center shrink-0 transition-colors duration-200',
+                  copied && 'copy-success',
                   animateCopy && 'copy-pop',
                 )}
               >

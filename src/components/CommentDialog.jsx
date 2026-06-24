@@ -181,11 +181,11 @@ export default function CommentDialog({
         aria-modal="true"
         ref={dialogRef}
         style={style}
-        className="fixed z-50 w-80 max-w-[calc(100vw-32px)] bg-card text-card-foreground rounded-lg shadow-2xl border border-border overflow-hidden"
+        className="animate-dialog-pop-in fixed z-50 w-80 max-w-[calc(100vw-32px)] bg-card text-card-foreground rounded-xl shadow-2xl border border-border overflow-hidden"
         onKeyDown={handleDialogKeyDown}
       >
-        <div className="bg-primary/10 border-b border-border px-3 py-2">
-          <p className="text-xs text-primary truncate" title={selectedText}>
+        <div className="comment-dialog-quote border-b border-border px-3 py-2">
+          <p className="text-xs text-brown-400 truncate" title={selectedText}>
             "{selectedText.length > 50 ? selectedText.slice(0, 50) + '...' : selectedText}"
           </p>
         </div>
