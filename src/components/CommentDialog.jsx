@@ -20,7 +20,17 @@ export default function CommentDialog({
   const submitRef = useRef(null)
 
   useEffect(() => {
-    textareaRef.current?.focus()
+    const textarea = textareaRef.current
+    if (!textarea) return
+    textarea.focus()
+    // Place the caret at the end so a seeded character (type-to-comment) or an
+    // existing comment continues where the user left off, not at position 0.
+    const end = textarea.value.length
+    try {
+      textarea.setSelectionRange(end, end)
+    } catch {
+      // ignore (unsupported input types)
+    }
   }, [])
 
   useEffect(() => {
