@@ -13,6 +13,7 @@ import InlineComments from "./InlineComments";
 import CoachMark from "./CoachMark";
 import { getRangeOffsets, normalizeSelectionRange } from "../utils/selection";
 import { generateFeedbackText } from "../utils/feedbackExport";
+import { copyTextToClipboard } from "../utils/clipboard";
 import {
   wrapRangeInMarks,
   wrapOffsetsInMarks,
@@ -120,15 +121,14 @@ const AnnotationView = forwardRef(function AnnotationView(
       sourceText: contentRef.current?.textContent || "",
     });
 
-    try {
-      await navigator.clipboard.writeText(feedback);
+    const copied = await copyTextToClipboard(feedback);
+    if (copied) {
       setCopyFallbackText(null);
       return true;
-    } catch (err) {
-      console.error("Failed to copy:", err);
-      setCopyFallbackText(feedback);
-      return false;
     }
+    // Last resort: surface the manual-copy dialog.
+    setCopyFallbackText(feedback);
+    return false;
   }, [annotations, exportSettings]);
 
   // Expose copyAll method via ref
