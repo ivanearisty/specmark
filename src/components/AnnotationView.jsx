@@ -74,6 +74,7 @@ const AnnotationView = forwardRef(function AnnotationView(
   const [copyFallbackText, setCopyFallbackText] = useState(null);
   const [editingAnnotationId, setEditingAnnotationId] = useState(null);
   const [dialogKey, setDialogKey] = useState(0);
+  const [commentSeed, setCommentSeed] = useState("");
   const [sheetOffset, setSheetOffset] = useState(0);
   const [isSheetDragging, setIsSheetDragging] = useState(false);
   const [showAnnotations, setShowAnnotations] = useState(() => {
@@ -248,12 +249,15 @@ const AnnotationView = forwardRef(function AnnotationView(
     [clearHighlight],
   );
 
-  const handleTooltipClick = useCallback(
-    (event) => {
+  // Open the "new comment" dialog for the current selection. `seed` optionally
+  // pre-fills the comment (used by type-to-comment); `returnFocusEl` is focused
+  // when the dialog closes.
+  const openNewCommentDialog = useCallback(
+    (seed, returnFocusEl) => {
       if (openingDialogRef.current || showCommentDialog) return;
       // Mark that we're opening the dialog (prevents selectionchange from clearing state)
       openingDialogRef.current = true;
-      setReturnFocusElement(event?.currentTarget || contentRef.current);
+      setReturnFocusElement(returnFocusEl || contentRef.current);
 
       // Create highlight from stored range or offsets
       if (contentRef.current) {
@@ -280,6 +284,7 @@ const AnnotationView = forwardRef(function AnnotationView(
       window.getSelection()?.removeAllRanges();
       selectionRangeRef.current = null;
 
+      setCommentSeed(typeof seed === "string" ? seed : "");
       setShowTooltip(false);
       setEditingAnnotationId(null);
       setDialogKey(Date.now());
@@ -291,6 +296,13 @@ const AnnotationView = forwardRef(function AnnotationView(
       }, 0);
     },
     [clearHighlight, showCommentDialog],
+  );
+
+  const handleTooltipClick = useCallback(
+    (event) => {
+      openNewCommentDialog("", event?.currentTarget);
+    },
+    [openNewCommentDialog],
   );
 
   const handleTooltipPress = useCallback(
@@ -477,6 +489,29 @@ const AnnotationView = forwardRef(function AnnotationView(
     return () =>
       document.removeEventListener("pointerdown", handleDocPointerDown, true);
   }, [showCommentDialog, clearActiveSelection]);
+
+  // Type-to-comment: with a selection active (tooltip showing), pressing a
+  // printable key opens the comment dialog seeded with that character, so the
+  // user can just start typing instead of clicking the tooltip button.
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (showCommentDialog || openingDialogRef.current) return;
+      if (!showTooltipRef.current) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      // A single-character key is a printable character (letters, digits,
+      // punctuation, space); named keys like "Enter"/"Backspace" are longer.
+      if (event.key.length !== 1) return;
+      const target = event.target;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || target?.isContentEditable) {
+        return;
+      }
+      event.preventDefault();
+      openNewCommentDialog(event.key, contentRef.current);
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [showCommentDialog, openNewCommentDialog]);
 
   const handleAddComment = (comment) => {
     if (selectedText && comment.trim()) {
@@ -794,8 +829,10 @@ const AnnotationView = forwardRef(function AnnotationView(
           onSave={handleAddComment}
           onCancel={handleCancelComment}
           initialComment={
-            annotations.find((item) => item.id === editingAnnotationId)
-              ?.comment || ""
+            editingAnnotationId
+              ? annotations.find((item) => item.id === editingAnnotationId)
+                  ?.comment || ""
+              : commentSeed
           }
           submitLabel={editingAnnotationId ? "Save" : "Add"}
           returnFocusTo={returnFocusElement}
